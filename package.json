@@ -1,0 +1,21 @@
+{
+  "name": "price-radar",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "dependencies": {
+    "border-beam": "^1.4.1",
+    "framer-motion": "^15.0.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "thinking-orbs": "^0.3.2"
+  },
+  "devDependencies": {
+    "vite": "^5.4.10"
+  }
+}
