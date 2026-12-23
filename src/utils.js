@@ -105,3 +105,35 @@ export const initialForm = {
   price: '', coupon: '0', promotion: '0', subsidy: '0', shipping: '0',
   rating: '', url: '', note: ''
 };
+
+export const OFFICIAL_TYPES = ['official', 'authorized', 'platform-guaranteed', 'verified'];
+
+export const DEFAULT_FILTERS = {
+  includeUnconfirmed: false,
+  discount: false,
+  rating: false,
+  threshold: 4.5,
+  official: false,
+  sort: 'landedAsc'
+};
+
+export function filterAndSortCandidates(candidates, filters = DEFAULT_FILTERS) {
+  const f = { ...DEFAULT_FILTERS, ...filters };
+  let items = candidates.slice();
+  if (!f.includeUnconfirmed) items = items.filter((c) => c.confirmed);
+  if (f.discount) items = items.filter((c) => discountRate(c) > 0);
+  if (f.rating) items = items.filter((c) => c.rating != null && c.rating >= num(f.threshold));
+  if (f.official) items = items.filter((c) => OFFICIAL_TYPES.includes(c.shopType));
+  items.sort((a, b) => {
+    if (f.sort === 'scoreDesc') return scoreOf(b, candidates) - scoreOf(a, candidates);
+    if (f.sort === 'discountDesc') return discountRate(b) - discountRate(a);
+    if (f.sort === 'ratingDesc') return (b.rating || 0) - (a.rating || 0);
+    return landedPrice(a) - landedPrice(b);
+  });
+  return items;
+}
+
+export function bestPrice(candidates) {
+  const prices = candidates.filter((c) => c.confirmed && landedPrice(c) > 0).map(landedPrice);
+  return prices.length ? Math.min.apply(null, prices) : null;
+}

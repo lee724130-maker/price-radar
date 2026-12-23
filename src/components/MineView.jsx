@@ -34,7 +34,7 @@ export default function MineView({
                   <strong>{l.title}</strong>
                   <span>{l.candidates.length} 个候选 · 更新于 {l.updatedAt ? new Date(l.updatedAt).toLocaleDateString('zh-CN') : '—'}</span>
                 </button>
-                <button className="list-del" title="删除清单" aria-label="删除清单" onClick={() => onDeleteList(l.id)}>×</button>
+                <button className="list-del" title="删除清单" aria-label={`删除清单「${l.title}」`} onClick={() => onDeleteList(l.id)}>×</button>
               </div>
             ))}
           </div>

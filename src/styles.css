@@ -439,3 +439,43 @@ tbody tr.best { background: var(--green-soft); }
   .savings-stats { grid-template-columns: 1fr 1fr; }
   .guide-actions { grid-template-columns: 1fr; }
 }
+
+/* ===== 无障碍与窄屏打磨 ===== */
+.skip-link {
+  position: fixed; left: 12px; top: -60px; z-index: 100;
+  background: var(--primary); color: #fff; padding: 9px 16px;
+  border-radius: 8px; font-size: 13px; font-weight: 600; text-decoration: none;
+  transition: top .15s ease;
+}
+.skip-link:focus { top: 12px; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
+
+@media (max-width: 900px) {
+  .main-nav { flex-wrap: wrap; margin-left: 0; margin-right: 0; }
+  .topbar-actions { width: 100%; }
+}
+@media (max-width: 560px) {
+  .layout { padding: 0 12px 32px; margin: 14px auto; }
+  .topbar { padding: 14px 14px; }
+  .discover-head h1, .view-title h1 { font-size: 24px; }
+  .search-area { flex-direction: column; align-items: stretch; }
+  .search-tabs { align-self: flex-start; }
+  .search-box { max-width: none; }
+  .my-list-btn { width: 100%; }
+  .scenario-grid { grid-template-columns: 1fr; }
+  .stat-grid, .savings-stats { grid-template-columns: 1fr 1fr; }
+  .panel { padding: 15px; }
+  .filters select { width: 100%; }
+  .filters { align-items: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

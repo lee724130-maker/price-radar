@@ -33,8 +33,8 @@ export default function GuideView({ query, advice, adviceSource, adviceLoading, 
 
       <div className="guide-grid">
         <div className="panel guide-compose">
-          <label>购物需求</label>
-          <textarea rows="5" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="例如：想买一条 HR 赫莲娜围巾，预算 2000 以内，优先官方渠道" />
+          <label htmlFor="guide-demand">购物需求</label>
+          <textarea id="guide-demand" rows="5" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="例如：想买一条 HR 赫莲娜围巾，预算 2000 以内，优先官方渠道" />
           <div className="guide-compose-row">
             <button className="btn ghost" onClick={openSettings}>配置个人 Key</button>
             <button className="btn ghost" onClick={onGoCompare}>添加商品</button>
@@ -57,7 +57,7 @@ export default function GuideView({ query, advice, adviceSource, adviceLoading, 
             {adviceLoading && <ThinkingOrb state="searching" size={32} theme="light" color="#e8682a" aria-label="正在思考" />}
           </div>
           {adviceLoading ? (
-            <div className="advice-box empty">正在整理建议…</div>
+            <div className="advice-box empty" role="status" aria-live="polite">正在整理建议…</div>
           ) : advice.length === 0 ? (
             <>
               <div className="advice-box empty">在左侧写下需求，点击「帮我选」开始。</div>

@@ -47,15 +47,16 @@ export default function Discover({ query, setQuery, onSearch, onAdvice, stats })
       <div className="discover-head">
         <h1>购物发现</h1>
         <div className="search-area">
-          <div className="search-tabs">
-            <button className={mode === 'search' ? 'active' : ''} onClick={() => setMode('search')}>搜商品</button>
-            <button className={mode === 'advice' ? 'active' : ''} onClick={() => setMode('advice')}>问导购</button>
+          <div className="search-tabs" role="group" aria-label="搜索模式">
+            <button className={mode === 'search' ? 'active' : ''} aria-pressed={mode === 'search'} onClick={() => setMode('search')}>搜商品</button>
+            <button className={mode === 'advice' ? 'active' : ''} aria-pressed={mode === 'advice'} onClick={() => setMode('advice')}>问导购</button>
           </div>
           <div className="search-box">
-            <span className="search-icon">⌕</span>
+            <span className="search-icon" aria-hidden="true">⌕</span>
             <input
               ref={inputRef}
               type="text"
+              aria-label="搜索商品或输入购物需求"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter') submitSearch(); }}

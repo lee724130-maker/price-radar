@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { uid, defaultState, loadState, saveState, validateImportedState } from './services/dataStore.js';
 import { getAdvice } from './services/adviceProvider.js';
 import { cloudConfig, isCloudReady } from './services/cloudConfig.js';
 import {
-  num, optionalNum, landedPrice, discountRate, scoreOf, detectPlatform, parseLine, initialForm
+  num, optionalNum, landedPrice, discountRate, detectPlatform, parseLine, initialForm,
+  DEFAULT_FILTERS, filterAndSortCandidates, bestPrice
 } from './utils.js';
 import Discover from './components/Discover.jsx';
 import CompareView from './components/CompareView.jsx';
@@ -29,25 +30,45 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [pasteText, setPasteText] = useState('');
   const [linkInput, setLinkInput] = useState('');
-  const [filters, setFilters] = useState({
-    includeUnconfirmed: false,
-    discount: false,
-    rating: false,
-    threshold: 4.5,
-    official: false,
-    sort: 'landedAsc'
-  });
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [advice, setAdvice] = useState([]);
   const [adviceSource, setAdviceSource] = useState('未生成');
   const [adviceLoading, setAdviceLoading] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsForm, setSettingsForm] = useState(state.settings);
+  const modalRef = useRef(null);
+  const returnFocusRef = useRef(null);
 
   const list = state.lists.find((l) => l.id === state.activeListId) || state.lists[0];
 
   useEffect(() => { saveState(state); }, [state]);
   useEffect(() => { setQuery(list.query || ''); }, [state.activeListId]);
   useEffect(() => { setSettingsForm(state.settings); }, [state.settings]);
+
+  // 设置弹窗：焦点陷阱、Esc 关闭、关闭后恢复焦点
+  useEffect(() => {
+    if (!settingsOpen) return;
+    returnFocusRef.current = document.activeElement;
+    const card = modalRef.current;
+    const focusable = () => Array.from(card.querySelectorAll('button, input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+      .filter((el) => !el.disabled);
+    (focusable().find((el) => el.tagName === 'INPUT') || focusable()[0])?.focus();
+    function onKeyDown(e) {
+      if (e.key === 'Escape') { e.preventDefault(); setSettingsOpen(false); return; }
+      if (e.key !== 'Tab') return;
+      const items = focusable();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      returnFocusRef.current?.focus?.();
+    };
+  }, [settingsOpen]);
 
   function updateList(fn) {
     setState((prev) => ({
@@ -242,25 +263,12 @@ export default function App() {
     alert('已清除本机模型设置。');
   }
 
-  const visible = useMemo(() => {
-    let items = list.candidates.slice();
-    if (!filters.includeUnconfirmed) items = items.filter((c) => c.confirmed);
-    if (filters.discount) items = items.filter((c) => discountRate(c) > 0);
-    if (filters.rating) items = items.filter((c) => c.rating != null && c.rating >= num(filters.threshold));
-    if (filters.official) items = items.filter((c) => ['official', 'authorized', 'platform-guaranteed', 'verified'].includes(c.shopType));
-    items.sort((a, b) => {
-      if (filters.sort === 'scoreDesc') return scoreOf(b, list.candidates) - scoreOf(a, list.candidates);
-      if (filters.sort === 'discountDesc') return discountRate(b) - discountRate(a);
-      if (filters.sort === 'ratingDesc') return (b.rating || 0) - (a.rating || 0);
-      return landedPrice(a) - landedPrice(b);
-    });
-    return items;
-  }, [list.candidates, filters]);
+  const visible = useMemo(
+    () => filterAndSortCandidates(list.candidates, filters),
+    [list.candidates, filters]
+  );
 
-  const best = useMemo(() => {
-    const prices = visible.filter((c) => c.confirmed && landedPrice(c) > 0).map(landedPrice);
-    return prices.length ? Math.min.apply(null, prices) : null;
-  }, [visible]);
+  const best = useMemo(() => bestPrice(visible), [visible]);
 
   const stats = useMemo(() => {
     const all = state.lists.reduce((acc, l) => acc.concat(l.candidates), []);
@@ -281,17 +289,18 @@ export default function App() {
 
   return (
     <div className="app">
+      <a href="#main-content" className="skip-link">跳到主要内容</a>
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark">省</span>
+          <span className="brand-mark" aria-hidden="true">省</span>
           <div>
             <h1>省钱雷达</h1>
             <p>看清到手价，再决定在哪里买</p>
           </div>
         </div>
-        <nav className="main-nav">
+        <nav className="main-nav" aria-label="主导航">
           {VIEWS.map((v) => (
-            <button key={v.id} className={view === v.id ? 'active' : ''} onClick={() => setView(v.id)}>{v.label}</button>
+            <button key={v.id} className={view === v.id ? 'active' : ''} aria-current={view === v.id ? 'page' : undefined} onClick={() => setView(v.id)}>{v.label}</button>
           ))}
         </nav>
         <div className="topbar-actions">
@@ -300,7 +309,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="layout view-layout">
+      <main id="main-content" className="layout view-layout" tabIndex={-1}>
         {view === 'discover' && (
           <div className="full discover-wrap">
             <Discover
@@ -374,9 +383,9 @@ export default function App() {
 
       {settingsOpen && (
         <div className="modal" onClick={(e) => { if (e.target.className === 'modal') setSettingsOpen(false); }}>
-          <div className="modal-card">
+          <div className="modal-card" ref={modalRef} role="dialog" aria-modal="true" aria-labelledby="settings-title">
             <div className="modal-head">
-              <h3>自定义模型（可选）</h3>
+              <h3 id="settings-title">自定义模型（可选）</h3>
               <button className="btn ghost" onClick={() => setSettingsOpen(false)}>关闭</button>
             </div>
             <p className="sub">不填写也能正常使用本地规则建议。填写后，浏览器会直接向你指定的 OpenAI 兼容接口发起请求，密钥只保存在本机。</p>

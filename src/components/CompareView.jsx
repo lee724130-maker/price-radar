@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { BorderBeam } from 'border-beam';
-import { num, landedPrice, discountRate, scoreOf, shopTypeLabel, parseLine, initialForm } from '../utils.js';
+import { num, landedPrice, discountRate, scoreOf, shopTypeLabel, parseLine, initialForm, OFFICIAL_TYPES } from '../utils.js';
 
 const TABS = [
   { id: 'input', label: '商品录入' },
@@ -23,9 +23,9 @@ export default function CompareView({
         <p>比较同款的规格、优惠与到手价，看清真实成本。</p>
       </div>
 
-      <div className="sub-tabs">
+      <div className="sub-tabs" role="tablist" aria-label="智能对比视图">
         {TABS.map((t) => (
-          <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
+          <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}</button>
         ))}
       </div>
 
@@ -97,14 +97,14 @@ export default function CompareView({
               <div><h2>快速录入</h2><p className="sub">粘贴文本或链接，自动识别为候选</p></div>
             </div>
             <div className="paste-box">
-              <label>批量粘贴商品文本</label>
-              <textarea rows="6" value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder={'示例：HR赫莲娜围巾 官方旗舰店 ¥1280 券100 评分4.9\n京东 HR围巾 899元 自营 评分4.7'} />
+              <label htmlFor="paste-text">批量粘贴商品文本</label>
+              <textarea id="paste-text" rows="6" value={pasteText} onChange={(e) => setPasteText(e.target.value)} placeholder={'示例：HR赫莲娜围巾 官方旗舰店 ¥1280 券100 评分4.9\n京东 HR围巾 899元 自营 评分4.7'} />
               <div className="paste-actions"><button className="btn" onClick={onParse}>解析为候选</button></div>
             </div>
             <div className="paste-box">
-              <label>从链接识别平台</label>
+              <label htmlFor="link-input">从链接识别平台</label>
               <div className="query-row compact">
-                <input type="text" value={linkInput} onChange={(e) => setLinkInput(e.target.value)} placeholder="粘贴商品链接" />
+                <input id="link-input" type="text" value={linkInput} onChange={(e) => setLinkInput(e.target.value)} placeholder="粘贴商品链接" />
                 <button className="btn" onClick={onLink}>识别</button>
               </div>
             </div>
@@ -127,9 +127,9 @@ export default function CompareView({
           </div>
           <div className="filters">
             <label className="check"><input type="checkbox" checked={filters.discount} onChange={(e) => setFilters((f) => ({ ...f, discount: e.target.checked }))} /> 优惠力度最大</label>
-            <label className="check"><input type="checkbox" checked={filters.rating} onChange={(e) => setFilters((f) => ({ ...f, rating: e.target.checked }))} /> 评价高（≥ <input className="mini-input" type="number" min="0" max="5" step="0.1" value={filters.threshold} onChange={(e) => setFilters((f) => ({ ...f, threshold: e.target.value }))} />）</label>
+            <label className="check"><input type="checkbox" checked={filters.rating} onChange={(e) => setFilters((f) => ({ ...f, rating: e.target.checked }))} /> 评价高（≥ <input className="mini-input" type="number" min="0" max="5" step="0.1" aria-label="评分阈值" value={filters.threshold} onChange={(e) => setFilters((f) => ({ ...f, threshold: e.target.value }))} />）</label>
             <label className="check"><input type="checkbox" checked={filters.official} onChange={(e) => setFilters((f) => ({ ...f, official: e.target.checked }))} /> 仅官方/授权渠道</label>
-            <select value={filters.sort} onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))}>
+            <select aria-label="排序方式" value={filters.sort} onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))}>
               <option value="landedAsc">到手价从低到高</option>
               <option value="scoreDesc">性价比评分从高到低</option>
               <option value="discountDesc">优惠力度从高到低</option>
@@ -146,7 +146,7 @@ export default function CompareView({
                   <tr><td colSpan="8" className="empty-cell">暂无符合条件的候选，切换到「商品录入」添加，或调整筛选。</td></tr>
                 ) : visible.map((c) => {
                   const isBest = best != null && c.confirmed && landedPrice(c) === best;
-                  const typeClass = ['official', 'authorized', 'platform-guaranteed', 'verified'].includes(c.shopType) ? 'official' : 'muted';
+                  const typeClass = OFFICIAL_TYPES.includes(c.shopType) ? 'official' : 'muted';
                   return (
                     <tr key={c.id} className={isBest ? 'best' : ''}>
                       <td className="shop-cell"><strong>{c.shop || '未填店铺'}</strong><span>{c.platform} · {c.title || '未填标题'}</span></td>
